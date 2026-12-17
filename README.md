@@ -21,6 +21,10 @@ Recall.ai diarizes by pulling the speaker data and separate audio streams from t
 
 Speechlib is a Python library that unifies speaker diarization, speaker recognition, and transcription into a single pipeline, producing transcripts with speaker names and time tags.
 
+[![Try Speechlib: Diarization & Transcription on Socialistic](https://socialistic.ai/api/embed/speechlib-2b651e?lang=en)](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=badge)
+
+[Run Speechlib online on an interview recording](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink) to get speaker-labelled, time-stamped `.txt`/`.json` (and optional `.srt`) transcripts without local setup (requires a HuggingFace token with access to the gated `pyannote` diarization weights; suited to interview-length audio on CPU).
+
 ---
 
 ## Table of Contents
@@ -33,11 +37,11 @@ Speechlib is a Python library that unifies speaker diarization, speaker recognit
 - [ASR Backends](#asr-backends)
 - [Diarization](#diarization)
 - [Speaker Recognition](#speaker-recognition)
+- [Customizing the Pipeline](#customizing-the-pipeline)
 - [Examples](#examples)
 - [Output Format](#output-format)
 - [Audio Preprocessing](#audio-preprocessing)
 - [Supported Languages](#supported-languages)
-- [Performance](#performance)
 - [Citation](#citation)
 
 ---
