@@ -24,9 +24,9 @@ Speechlib is a Python library that unifies speaker diarization, speaker recognit
 > [!NOTE]
 > **Desktop app coming soon.** A Speechlib desktop app is in development, for creating transcripts with speaker names without writing any code. Watch this repository's [releases](https://github.com/NavodPeiris/speechlib/releases) to hear when it's available.
 
-[![Try Speechlib v2: Diarization & Transcription on Socialistic](https://socialistic.ai/api/embed/speechlib-2b651e?lang=en)](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=badge)
+[![Try Speechlib v3: Diarization & Transcription on Socialistic](https://socialistic.ai/api/embed/speechlib-2b651e?lang=en)](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=badge)
 
-[Try Speechlib v2 online](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink) with an interview recording to get speaker-labelled transcripts with timestamps in `.txt`, `.json`, or `.srt` format. This hosted demo runs on CPU and requires a Hugging Face token with access to the gated `pyannote` models.
+[Try Speechlib v3 online](https://socialistic.ai/en/skill/speechlib-2b651e?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink) with an interview recording to get speaker-labelled transcripts with timestamps in `.txt`, `.json`, or `.srt` format.
 
 ---
 
