@@ -1,5 +1,6 @@
 from __future__ import annotations
 from abc import ABC, abstractmethod
+from typing import BinaryIO
 
 
 class BaseDiarizer(ABC):
@@ -45,6 +46,12 @@ class BaseRecognizer(ABC):
     Implement this class to plug in any speaker-verification backend.
     All provider-specific parameters must be accepted in ``__init__``.
     """
+
+    def prepare(self, voices_folder: str) -> None:
+        """
+        Optional: load models and pre-compute reference voices before the
+        pipeline starts.  Called once per run; the default does nothing.
+        """
 
     @abstractmethod
     def recognize(

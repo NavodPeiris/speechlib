@@ -1,8 +1,11 @@
 from __future__ import annotations
 import os
+import queue
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from io import BytesIO
+from typing import Iterator
 
 from pydub import AudioSegment
 
@@ -98,8 +101,20 @@ def _process_audio(
     # --- Transcription (parallel across segments) ---
     t0 = time.time()
     print("Running transcription...")
-    audio = AudioSegment.from_file(file, format="wav")
     model_label = getattr(asr_model, "model_size", type(asr_model).__name__)
+
+    if _uses_batching(asr_model):
+        from .native.audio import load_audio
+        spans = [(seg[0], seg[1], tag) for tag, segs in speakers.items() for seg in segs if seg[1] > seg[0]]
+        if verbose:
+            print(f"  Transcribing {len(spans)} segments in batches...")
+        texts = asr_model.transcribe_batch(load_audio(file), [(s, e) for s, e, _ in spans], language)
+        transcribed = [(tag, s, e, text) for (s, e, tag), text in zip(spans, texts)]
+        if verbose:
+            print(f"Transcription done in {int(time.time() - t0)}s.")
+        return _assemble(file, ordered, speakers, speaker_map, transcribed, model_label, language)
+
+    audio = AudioSegment.from_file(file, format="wav")
 
     # Extract all clips into BytesIO buffers up-front (fast, no disk I/O).
     work: list[tuple[BytesIO, str, float, float]] = []  # (buf, tag, start, end)
@@ -141,7 +156,16 @@ def _process_audio(
 
     if verbose:
         print(f"Transcription done in {int(time.time() - t0)}s.")
+    return _assemble(file, ordered, speakers, speaker_map, transcribed, model_label, language)
 
+
+def _uses_batching(asr_model: BaseASR) -> bool:
+    """The ASR model offers ``transcribe_batch`` and wants it on this hardware."""
+    enabled = getattr(asr_model, "batching_enabled", None)
+    return hasattr(asr_model, "transcribe_batch") and enabled is not None and bool(enabled())
+
+
+def _assemble(file, ordered, speakers, speaker_map, transcribed, model_label, language) -> list[dict]:
     # Rebuild per-speaker text lists from results
     speaker_texts: dict[str, list] = {tag: [] for tag in speakers}
     for tag, start, end, text in transcribed:
@@ -318,3 +342,159 @@ class Pipeline:
             ))
 
         return results[0] if len(files) == 1 else results
+
+    def stream(self, file: str, recognition_min_seconds: float = 10.0) -> Iterator[dict]:
+        """
+        Transcribe ``file`` while it is still being diarized, yielding each
+        segment as soon as its text is ready (same dict keys as ``run``).
+
+        Diarization runs in a background thread.  A diarizer with
+        ``iter_segments`` (e.g. ``speechlib.native.NemotronDiarizer``) hands
+        over each segment the moment it is final, so transcription starts
+        within the first chunk instead of after the whole file; any other
+        diarizer runs to completion first.  Segments are transcribed in
+        parallel on ``workers`` threads, or in batches when the ASR model
+        supports it (``FasterWhisperASR`` on GPU), and yielded in
+        diarization order.
+
+        When ``language`` is ``None`` and the ASR model offers
+        ``detect_language`` (``FasterWhisperASR``), the language is detected
+        once from the first 30 s and used for every segment.
+
+        With a speaker recognizer, a speaker is named once
+        ``recognition_min_seconds`` of their speech has been diarized (or the
+        file ends), so the first yield may wait for that.
+
+        The audio file is read as is (wav, flac, ogg, mp3) and is not modified.
+        Transcript files are written when the generator is exhausted.
+        """
+        from .native.audio import SAMPLE_RATE, load_audio
+        import soundfile as sf
+
+        audio = load_audio(file, SAMPLE_RATE)
+        if self._recognizer is not None and self.voices_folder:
+            self._recognizer.prepare(self.voices_folder)
+        language = self.language
+        detect = getattr(self._asr, "detect_language", None)
+        if language is None and detect is not None:
+            language = detect(audio[: 30 * SAMPLE_RATE])
+            if self.verbose:
+                print(f"Detected language: {language}")
+        model_label = getattr(self._asr, "model_size", type(self._asr).__name__)
+
+        def transcribe(start: float, end: float) -> str:
+            buf = BytesIO()
+            sf.write(buf, audio[int(start * SAMPLE_RATE) : int(end * SAMPLE_RATE)], SAMPLE_RATE,
+                     format="WAV", subtype="PCM_16")
+            buf.seek(0)
+            try:
+                return self._asr.transcribe(buf, language)
+            except Exception as e:
+                print(f"ERROR transcribing segment [{start}-{end}]: {e}")
+                return ""
+
+        pool = ThreadPoolExecutor(max_workers=self.workers)
+        pending: queue.Queue = queue.Queue()
+        cond = threading.Condition()
+        by_tag: dict[str, list] = {}
+        state: dict = {"done": False, "error": None}
+
+        # Batched ASR (e.g. FasterWhisperASR on GPU): one thread transcribes
+        # whatever segments have arrived — typically a whole diarization chunk.
+        batching = _uses_batching(self._asr)
+        batch_q: queue.Queue = queue.Queue()
+
+        def batch_worker() -> None:
+            stop = False
+            while not stop:
+                item = batch_q.get()
+                if item is None:
+                    return
+                items = [item]
+                deadline = time.monotonic() + 0.05  # let the rest of a chunk's segments arrive
+                while True:
+                    try:
+                        nxt = batch_q.get(timeout=max(0.0, deadline - time.monotonic()))
+                    except queue.Empty:
+                        break
+                    if nxt is None:
+                        stop = True
+                        break
+                    items.append(nxt)
+                try:
+                    texts = self._asr.transcribe_batch(audio, [(s, e) for s, e, _ in items], language)
+                except Exception as e:
+                    print(f"ERROR transcribing batch of {len(items)} segments: {e}")
+                    texts = [""] * len(items)
+                for (_, _, fut), text in zip(items, texts):
+                    fut.set_result(text)
+
+        def submit(start: float, end: float) -> Future:
+            if not batching:
+                return pool.submit(transcribe, start, end)
+            fut: Future = Future()
+            batch_q.put((start, end, fut))
+            return fut
+
+        if batching:
+            threading.Thread(target=batch_worker, name="speechlib-asr-batch", daemon=True).start()
+
+        def produce() -> None:
+            try:
+                if hasattr(self._diarizer, "iter_segments"):
+                    source = self._diarizer.iter_segments(audio)
+                else:
+                    source = self._diarizer.diarize(file)
+                for start, end, tag in source:
+                    if end <= start:
+                        continue
+                    with cond:
+                        by_tag.setdefault(tag, []).append([start, end, tag])
+                        cond.notify_all()
+                    pending.put((start, end, tag, submit(start, end)))
+            except BaseException as e:  # surfaced in the consumer
+                state["error"] = e
+            finally:
+                batch_q.put(None)
+                with cond:
+                    state["done"] = True
+                    cond.notify_all()
+                pending.put(None)
+
+        def speech(tag: str) -> float:
+            return sum(e - s for s, e, _ in by_tag[tag])
+
+        threading.Thread(target=produce, name="speechlib-diarize", daemon=True).start()
+        names: dict[str, str] = {}
+        identified: list[str] = []
+        results: list[dict] = []
+        try:
+            while (item := pending.get()) is not None:
+                start, end, tag, future = item
+                if tag not in names:
+                    name = tag
+                    if self._recognizer is not None and self.voices_folder:
+                        with cond:
+                            cond.wait_for(lambda: state["done"] or speech(tag) >= recognition_min_seconds)
+                            segs = list(by_tag[tag])
+                        name = self._recognizer.recognize(file, self.voices_folder, segs, identified)
+                        identified.append(name)
+                    names[tag] = name
+                seg = {
+                    "file_name": file,
+                    "start_time": start,
+                    "end_time": end,
+                    "text": future.result(),
+                    "speaker": names[tag],
+                    "model_used": model_label,
+                    "language_detected": language or "auto",
+                }
+                results.append(seg)
+                yield seg
+            if state["error"] is not None:
+                raise state["error"]
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+        results.sort(key=lambda s: (s["start_time"], s["end_time"]))
+        write_log_file(results, self.log_folder, file, language, self.output_format, srt=self.srt)
