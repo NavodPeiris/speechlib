@@ -9,7 +9,7 @@ def convert_to_wav(input_file, verbose=False):
             print(f"{input_file} is already in WAV format.")
         return input_file
     
-    audio = AudioSegment.from_file(input_file)
+    audio: AudioSegment = AudioSegment.from_file(input_file)
 
     # Create the output WAV file path
     wav_path = os.path.splitext(input_file)[0] + ".wav"
