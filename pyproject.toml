@@ -2,7 +2,8 @@
 name = "speechlib"
 version = "3.0.0"
 description = "Speechlib is a library that unifies speaker diarization, transcription and speaker recognition in a single pipeline to create transcripts for audio conversations with actual speaker names and time tags. This library also contains audio preprocessor functions."
-readme = "library.md"
+# The PyPI description is README.md, built by hatch-fancy-pypi-readme (see below).
+dynamic = ["readme"]
 requires-python = ">=3.10"
 
 authors = [
@@ -102,14 +103,26 @@ Issues = "https://github.com/NavodPeiris/speechlib/issues"
 Documentation = "https://github.com/NavodPeiris/speechlib#readme"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-fancy-pypi-readme"]
 build-backend = "hatchling.build"
+
+# PyPI cannot show images linked by relative path (docs/...), which is what
+# GitHub and local Markdown previews need. Point them at GitHub for PyPI only.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(docs/[^"]+)"'
+replacement = 'src="https://raw.githubusercontent.com/NavodPeiris/speechlib/main/\1"'
 
 [tool.hatch.build.targets.sdist]
 include = [
     "speechlib/",
-    "library.md",
-    "LICENSE",
+    "/README.md",
+    "/LICENSE",
 ]
 
 [tool.hatch.build.targets.wheel]

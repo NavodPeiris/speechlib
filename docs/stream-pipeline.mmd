@@ -1,0 +1,16 @@
+%%{init: {"flowchart": {"wrappingWidth": 260}}}%%
+flowchart LR
+    A["Audio file<br/>decoded once, in memory"] --> D
+
+    subgraph BG["Background thread"]
+        D["NemotronDiarizer<br/>ONNX Runtime, streaming"]
+    end
+
+    D -- "each segment<br/>as soon as it is final" --> Q[["Segment queue"]]
+    Q --> T["FasterWhisperASR<br/>CPU: parallel workers<br/>GPU: batches of 16"]
+    L["Language detected once<br/>from the first 30 s"] -.-> T
+
+    D -- "after 10 s of<br/>a speaker's speech" --> R["EcapaRecognizer<br/>one embedding per speaker,<br/>reference voices cached"]
+
+    T --> Y["Yield in order,<br/>with speaker names"]
+    R --> Y
