@@ -15,6 +15,7 @@ Recall.ai diarizes by pulling the speaker data and separate audio streams from t
   <a href="https://pypi.org/project/speechlib/"><img src="https://img.shields.io/badge/python-3.10%2B-blue?style=flat-square" alt="Python 3.10+"></a>
   <a href="https://pepy.tech/project/speechlib"><img src="https://img.shields.io/pepy/dt/speechlib?style=flat-square" alt="Downloads"></a>
   <a href="https://github.com/NavodPeiris/speechlib/blob/main/LICENSE"><img src="https://img.shields.io/github/license/NavodPeiris/speechlib?style=flat-square" alt="License"></a>
+  <a href="https://deepwiki.com/NavodPeiris/speechlib"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
 
 <p align="center">
@@ -233,18 +234,18 @@ On a GPU, `FasterWhisperASR` also transcribes segments in batches (16 at a time 
 <details>
 <summary><h2 id="pipeline-parameters" style="display: inline-block">Pipeline Parameters</h2></summary>
 
-| Parameter                   | Type                     | Default  | Description                                                                    |
-| --------------------------- | ------------------------ | -------- | ------------------------------------------------------------------------------ |
-| `diarization_model`         | `BaseDiarizer`           | required | Diarization backend instance                                                   |
-| `asr_model`                 | `BaseASR`                | required | ASR backend instance                                                           |
-| `speaker_recognition_model` | `BaseRecognizer \| None` | `None`   | Speaker recognition backend; omit to use anonymous `SPEAKER_XX` tags           |
-| `language`                  | `str \| None`            | `None`   | BCP-47 language code (e.g. `"en"`, `"fr"`), or `None` for auto-detection       |
+| Parameter                   | Type                     | Default  | Description                                                                                          |
+| --------------------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
+| `diarization_model`         | `BaseDiarizer`           | required | Diarization backend instance                                                                         |
+| `asr_model`                 | `BaseASR`                | required | ASR backend instance                                                                                 |
+| `speaker_recognition_model` | `BaseRecognizer \| None` | `None`   | Speaker recognition backend; omit to use anonymous `SPEAKER_XX` tags                                 |
+| `language`                  | `str \| None`            | `None`   | BCP-47 language code (e.g. `"en"`, `"fr"`), or `None` for auto-detection                             |
 | `voices_folder`             | `str \| None`            | `None`   | Root directory of per-speaker reference recordings (see [Speaker Recognition](#speaker-recognition)) |
-| `log_folder`                | `str`                    | `"logs"` | Output directory for transcript files                                          |
-| `output_format`             | `str`                    | `"both"` | `"txt"`, `"json"`, or `"both"`                                                 |
-| `verbose`                   | `bool`                   | `False`  | Print per-segment progress and stage timings                                   |
-| `srt`                       | `bool`                   | `False`  | Also write an SRT subtitle file                                                |
-| `workers`                   | `int \| None`            | `None`   | Threads for parallel transcription. `None` = `cpu_count - 1`, `1` = sequential |
+| `log_folder`                | `str`                    | `"logs"` | Output directory for transcript files                                                                |
+| `output_format`             | `str`                    | `"both"` | `"txt"`, `"json"`, or `"both"`                                                                       |
+| `verbose`                   | `bool`                   | `False`  | Print per-segment progress and stage timings                                                         |
+| `srt`                       | `bool`                   | `False`  | Also write an SRT subtitle file                                                                      |
+| `workers`                   | `int \| None`            | `None`   | Threads for parallel transcription. `None` = `cpu_count - 1`, `1` = sequential                       |
 
 </details>
 
@@ -276,8 +277,8 @@ for seg in pipeline.stream("interview.wav"):
 <details>
 <summary><h2 id="asr-backends" style="display: inline-block">ASR Backends</h2></summary>
 
-| Backend            | Install                  | Runs  | GPU                | Best for                                          |
-| ------------------ | ------------------------ | ----- | ------------------ | ------------------------------------------------- |
+| Backend            | Install                  | Runs  | GPU                | Best for                                           |
+| ------------------ | ------------------------ | ----- | ------------------ | -------------------------------------------------- |
 | `FasterWhisperASR` | core                     | local | CTranslate2 (CUDA) | **Default.** Fastest local Whisper, batched on GPU |
 | `WhisperASR`       | `speechlib[whisper]`     | local | PyTorch (CUDA)     | The reference OpenAI Whisper implementation        |
 | `CustomWhisperASR` | `speechlib[whisper]`     | local | PyTorch (CUDA)     | Your own fine-tuned Whisper checkpoint             |
@@ -358,14 +359,14 @@ AssemblyAIASR(
 <details>
 <summary><h2 id="diarization" style="display: inline-block">Diarization</h2></summary>
 
-|                         | `NemotronDiarizer` _(native, recommended)_  | `PyAnnoteDiarizer`                   |
-| ----------------------- | ------------------------------------------- | ------------------------------------ |
-| Install                 | core                                        | `speechlib[pyannote]`                |
-| Hugging Face token      | not needed                                  | required                             |
-| Speaker count           | up to 8, found automatically                | min / max, or an exact count         |
-| Overlapping speech      | yes                                         | yes                                  |
-| Streaming               | yes (`stream()`, `iter_segments()`)         | no                                   |
-| 6.6-minute file, CPU    | 9.6 s                                       | 199.5 s                              |
+|                      | `NemotronDiarizer` _(native, recommended)_ | `PyAnnoteDiarizer`           |
+| -------------------- | ------------------------------------------ | ---------------------------- |
+| Install              | core                                       | `speechlib[pyannote]`        |
+| Hugging Face token   | not needed                                 | required                     |
+| Speaker count        | up to 8, found automatically               | min / max, or an exact count |
+| Overlapping speech   | yes                                        | yes                          |
+| Streaming            | yes (`stream()`, `iter_segments()`)        | no                           |
+| 6.6-minute file, CPU | 9.6 s                                      | 199.5 s                      |
 
 ### NemotronDiarizer _(native)_
 
