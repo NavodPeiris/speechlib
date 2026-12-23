@@ -47,7 +47,6 @@ class PyAnnoteDiarizer(BaseDiarizer):
         self.max_speakers = max_speakers
 
     def _get_pipeline(self) -> PyannotePipeline:
-        global _pipeline_cache
         if "pyannote-diarize" not in _pipeline_cache:
             print("Loading pyannote diarization pipeline...")
             pipe = PyannotePipeline.from_pretrained(

@@ -17,11 +17,11 @@ def _ort():
     return onnxruntime
 
 
-def fetch(repo_id: str, filenames: Sequence[str], revision: str | None = None) -> list[str]:
+def fetch(repo_id: str, filenames: Sequence[str]) -> list[str]:
     """Download ``filenames`` from a Hugging Face repo (cached) and return local paths."""
     from huggingface_hub import hf_hub_download
 
-    return [hf_hub_download(repo_id, f, revision=revision) for f in filenames]
+    return [hf_hub_download(repo_id, f) for f in filenames]
 
 
 def _load_cuda_dlls() -> None:

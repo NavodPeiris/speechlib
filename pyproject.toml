@@ -1,7 +1,7 @@
 [project]
 name = "speechlib"
 version = "3.0.0"
-description = "Speechlib is a library that unifies speaker diarization, transcription and speaker recognition in a single pipeline to create transcripts for audio conversations with actual speaker names and time tags. This library also contains audio preprocessor functions."
+description = "Speechlib is a library that unifies speaker diarization, transcription and speaker recognition in a single pipeline to create transcripts for audio conversations with actual speaker names and time tags."
 # The PyPI description is README.md, built by hatch-fancy-pypi-readme (see below).
 dynamic = ["readme"]
 requires-python = ">=3.10"

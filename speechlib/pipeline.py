@@ -55,13 +55,11 @@ def _process_audio(
     if verbose:
         print(f"Diarization done in {int(time.time() - t0)}s.")
 
-    speaker_tags: list[str] = []
     speakers: dict[str, list] = {}
     speaker_map: dict[str, str] = {}
 
     for start, end, tag in raw_segments:
-        if tag not in speaker_tags:
-            speaker_tags.append(tag)
+        if tag not in speakers:
             speaker_map[tag] = tag
             speakers[tag] = []
         speakers[tag].append([start, end, tag])

@@ -97,11 +97,8 @@ class LogMelExtractor:
         self.num_samples = 0
 
     def _emphasize(self, x: np.ndarray) -> np.ndarray:
-        if not self.preemphasis:
-            return x
-        prev = x[0] if self._last_sample is None else self._last_sample
         y = np.empty_like(x)
-        y[0] = x[0] - (0.0 if self._last_sample is None else self.preemphasis * prev)
+        y[0] = x[0] if self._last_sample is None else x[0] - self.preemphasis * self._last_sample
         y[1:] = x[1:] - self.preemphasis * x[:-1]
         self._last_sample = x[-1]
         return y
